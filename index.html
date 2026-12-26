@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор антихолинергической нагрузки (ACB)</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3b82f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ACB">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 20px;
+    color: #1f2937;
+  }
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    padding: 28px;
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .subtitle { color: #6b7280; font-size: 14px; margin-bottom: 20px; }
+  h2 { font-size: 18px; margin: 28px 0 12px; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 40px 1fr 80px;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .row .num { text-align: center; color: #9ca3af; font-size: 14px; }
+  input[type="text"], select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color .15s;
+    background: #fff;
+  }
+  input[type="text"]:focus, select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+  }
+  input.unknown { border-color: #f59e0b; background: #fffbeb; }
+  .score {
+    text-align: center;
+    font-weight: 600;
+    font-size: 15px;
+    padding: 8px 0;
+    border-radius: 8px;
+    background: #f3f4f6;
+    color: #374151;
+  }
+  .score.s1 { background: #dbeafe; color: #1d4ed8; }
+  .score.s2 { background: #fef3c7; color: #b45309; }
+  .score.s3 { background: #fee2e2; color: #b91c1c; }
+  .score.s0 { background: #f3f4f6; color: #9ca3af; }
+
+  .total {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 10px;
+    background: #f9fafb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .total .value { font-size: 26px; color: #111827; }
+  .verdict {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .verdict.ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+  .verdict.warn { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+
+  .actions { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-clear { background: #e5e7eb; color: #374151; }
+  .btn-clear:hover { background: #d1d5db; }
+  .btn-print { background: #3b82f6; color: #fff; }
+  .btn-print:hover { background: #2563eb; }
+  .btn-save { background: #10b981; color: #fff; }
+  .btn-save:hover { background: #059669; }
+  .btn-export { background: #8b5cf6; color: #fff; }
+  .btn-export:hover { background: #7c3aed; }
+  .btn-danger { background: #ef4444; color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-reset-filter { background: #e5e7eb; color: #374151; }
+  .btn-reset-filter:hover { background: #d1d5db; }
+
+  .hint { font-size: 12px; color: #9ca3af; margin-top: 14px; }
+
+  .save-panel {
+    margin-top: 18px;
+    padding: 16px;
+    background: #f9fafb;
+    border-radius: 10px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .save-panel input { padding: 10px 12px; }
+
+  .search-panel {
+    margin-top: 12px;
+    padding: 14px;
+    background: #f9fafb;
+    border-radius: 10px;
+    display: grid;
+    grid-template-columns: 1fr 200px auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .search-panel input, .search-panel select { padding: 9px 12px; font-size: 14px; }
+  .search-meta {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #6b7280;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .search-meta b { color: #1f2937; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f3f4f6; font-weight: 600; color: #374151; }
+  tr:hover td { background: #f9fafb; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .badge.ok { background: #d1fae5; color: #047857; }
+  .badge.warn { background: #fee2e2; color: #b91c1c; }
+  .small-btn {
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .btn-load { background: #dbeafe; color: #1d4ed8; }
+  .btn-load:hover { background: #bfdbfe; }
+  .btn-del { background: #fee2e2; color: #b91c1c; }
+  .btn-del:hover { background: #fecaca; }
+
+  .empty { color: #9ca3af; font-size: 14px; padding: 16px 0; text-align: center; }
+  .history-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  mark {
+    background: #fef08a;
+    color: #1f2937;
+    padding: 0 2px;
+    border-radius: 3px;
+  }
+
+  @media (max-width: 640px) {
+    .search-panel { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .container { box-shadow: none; }
+    .actions, .hint, .save-panel, .history-head, .search-panel, .search-meta { display: none; }
+    h2, table { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Калькулятор антихолинергической нагрузки (ACB)</h1>
+  <div class="subtitle">Введите названия препаратов — балл ACB подставится автоматически</div>
+
+  <button id="installBtn" style="display:none; margin-bottom:16px;" 
+          class="btn-save" onclick="installApp()">📲 Установить приложение</button>
+
+  <div id="rows"></div>
+
+  <div class="total">
+    <span>Суммарный балл ACB</span>
+    <span class="value" id="totalScore">0</span>
+  </div>
+
+  <div id="verdict" class="verdict ok">Нагрузка ACB &lt; 3 баллов</div>
+
+  <div class="actions">
+    <button class="btn-clear" onclick="clearAll()">Очистить</button>
+    <button class="btn-print" onclick="window.print()">Печать / PDF</button>
+  </div>
+  <div class="hint">Неизвестные препараты подсвечиваются жёлтым и получают балл 0. Справочник ACB встроен в приложение.</div>
+
+  <div class="save-panel">
+    <input type="text" id="patientName" placeholder="Имя или ID пациента (например: Иванов И.И., 62 года)">
+    <button class="btn-save" onclick="saveCurrent()">💾 Сохранить расчёт</button>
+  </div>
+
+  <div class="history-head">
+    <h2>История пациентов</h2>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-export small-btn" onclick="exportCSV()">⬇ Экспорт CSV</button>
+      <button class="btn-danger small-btn" onclick="clearHistory()">Очистить историю</button>
+    </div>
+  </div>
+
+  <div class="search-panel">
+    <input type="text" id="searchQuery" placeholder="🔍 Поиск по пациенту или препарату..." oninput="renderHistory()">
+    <select id="scoreFilter" onchange="renderHistory()">
+      <option value="all">Все оценки</option>
+      <option value="high">Только ≥3 (высокая)</option>
+      <option value="low">Только &lt;3 (низкая)</option>
+    </select>
+    <button class="btn-reset-filter small-btn" onclick="resetFilters()">Сбросить</button>
+  </div>
+  <div class="search-meta">
+    <span id="searchCounter"></span>
+    <span id="searchHint" style="color:#9ca3af;"></span>
+  </div>
+
+  <div id="historyTable"></div>
+</div>
+
+<script>
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = document.getElementById("installBtn");
+  if (btn) btn.style.display = "inline-block";
+});
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(choice => {
+    if (choice.outcome === "accepted") {
+      document.getElementById("installBtn").style.display = "none";
+    }
+    deferredPrompt = null;
+  });
+}
+
+const ACB = {
+  "Алимемазин":1,"Альверин":1,"Алпразолам":1,"Арипипразол":1,"Асенапин":1,
+  "Атенолол":1,"Бупропион":1,"Каптоприл":1,"Цетиризин":1,"Хлорталидон":1,
+  "Циметидин":1,"Клидиний":1,"Клоразепат":1,"Кодеин":1,"Колхицин":1,
+  "Дезлоратадин":1,"Диазепам":1,"Дигоксин":1,"Дипиридамол":1,"Дизопирамид":1,
+  "Фентанил":1,"Фуросемид":1,"Флувоксамин":1,"Галоперидол":1,"Гидралазин":1,
+  "Гидрокортизон":1,"Илоперидон":1,"Изосорбид":1,"Левоцетиризин":1,"Лоперамид":1,
+  "Лоратадин":1,"Метопролол":1,"Морфин":1,"Нифедипин":1,"Палиперидон":1,
+  "Преднизон":1,"Хинидин":1,"Ранитидин":1,"Рисперидон":1,"Теофиллин":1,
+  "Тразодон":1,"Триамтерен":1,"Венлафаксин":1,"Варфарин":1,
+  "Амантадин":2,"Белладонна":2,"Карбамазепин":2,"Циклобензаприн":2,
+  "Ципрогептадин":2,"Локсапин":2,"Меперидин":2,"Метотримепразин":2,
+  "Молиндон":2,"Нефопам":2,"Окскарбазепин":2,"Пимозид":2,
+  "Амитриптилин":3,"Амоксапин":3,"Атропин":3,"Бензтропин":3,"Бромфенирамин":3,
+  "Карбиноксамин":3,"Хлорфенирамин":3,"Хлорпромазин":3,"Клемастин":3,
+  "Кломипрамин":3,"Клозапин":3,"Дарифенацин":3,"Дезипрамин":3,"Дицикломин":3,
+  "Дименгидринат":3,"Дифенгидрамин":3,"Доксепин":3,"Доксиламин":3,
+  "Фезотеродин":3,"Флавоксат":3,"Гидроксизин":3,"Гиосциамин":3,"Имипрамин":3,
+  "Меклизин":3,"Метокарбамол":3,"Нортриптилин":3,"Оланзапин":3,"Орфенадрин":3,
+  "Оксибутинин":3,"Пароксетин":3,"Перфеназин":3,"Прометазин":3,"Пропантелин":3,
+  "Пропиверин":3,"Кветиапин":3,"Скополамин":3,"Солифенацин":3,"Тиоридазин":3,
+  "Толтеродин":3,"Трифлуоперазин":3,"Тригексифенидил":3,"Тримипрамин":3,"Троспиум":3
+};
+
+function norm(s) {
+  return (s || "").toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ").trim();
+}
+const ACB_NORM = {};
+for (const k in ACB) ACB_NORM[norm(k)] = { name: k, score: ACB[k] };
+const drugNames = Object.keys(ACB);
+
+const ROWS = 15;
+const rowsEl = document.getElementById("rows");
+
+const datalist = document.createElement("datalist");
+datalist.id = "drugList";
+drugNames.forEach(n => {
+  const opt = document.createElement("option");
+  opt.value = n;
+  datalist.appendChild(opt);
+});
+document.body.appendChild(datalist);
+
+for (let i = 1; i <= ROWS; i++) {
+  const row = document.createElement("div");
+  row.className = "row";
+  const num = document.createElement("div");
+  num.className = "num";
+  num.textContent = i;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.setAttribute("list", "drugList");
+  input.placeholder = "Название препарата";
+  input.id = "drug" + i;
+  input.autocomplete = "off";
+  input.addEventListener("input", () => updateScore(i));
+  const score = document.createElement("div");
+  score.className = "score s0";
+  score.id = "score" + i;
+  score.textContent = "0";
+  row.appendChild(num);
+  row.appendChild(input);
+  row.appendChild(score);
+  rowsEl.appendChild(row);
+}
+
+function updateScore(i) {
+  const input = document.getElementById("drug" + i);
+  const scoreEl = document.getElementById("score" + i);
+  const val = norm(input.value);
+  if (!val) {
+    scoreEl.textContent = "0";
+    scoreEl.className = "score s0";
+    input.classList.remove("unknown");
+  } else if (ACB_NORM[val]) {
+    const s = ACB_NORM[val].score;
+    scoreEl.textContent = s;
+    scoreEl.className = "score s" + s;
+    input.classList.remove("unknown");
+  } else {
+    scoreEl.textContent = "?";
+    scoreEl.className = "score s0";
+    input.classList.add("unknown");
+  }
+  recalcTotal();
+}
+
+function recalcTotal() {
+  let total = 0;
+  for (let i = 1; i <= ROWS; i++) {
+    const input = document.getElementById("drug" + i);
+    const val = norm(input.value);
+    if (val && ACB_NORM[val]) total += ACB_NORM[val].score;
+  }
+  document.getElementById("totalScore").textContent = total;
+  const verdict = document.getElementById("verdict");
+  if (total >= 3) {
+    verdict.className = "verdict warn";
+    verdict.textContent = "⚠️ Высокая нагрузка ACB (≥3 балла) — пересмотреть терапию";
+  } else {
+    verdict.className = "verdict ok";
+    verdict.textContent = "Нагрузка ACB < 3 баллов";
+  }
+}
+
+function clearAll() {
+  for (let i = 1; i <= ROWS; i++) {
+    const input = document.getElementById("drug" + i);
+    input.value = "";
+    input.classList.remove("unknown");
+    const scoreEl = document.getElementById("score" + i);
+    scoreEl.textContent = "0";
+    scoreEl.className = "score s0";
+  }
+  document.getElementById("patientName").value = "";
+  recalcTotal();
+}
+
+const STORAGE_KEY = "acb_history_v1";
+
+function loadHistory() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveHistory(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+function saveCurrent() {
+  const name = document.getElementById("patientName").value.trim();
+  if (!name) {
+    alert("Введите имя или ID пациента, чтобы сохранить расчёт.");
+    return;
+  }
+  const drugs = [];
+  let total = 0;
+  for (let i = 1; i <= ROWS; i++) {
+    const val = document.getElementById("drug" + i).value.trim();
+    if (!val) continue;
+    const key = norm(val);
+    const entry = ACB_NORM[key];
+    if (entry) {
+      drugs.push({ name: entry.name, score: entry.score });
+      total += entry.score;
+    } else {
+      drugs.push({ name: val, score: null });
+    }
+  }
+  if (drugs.length === 0) {
+    alert("Добавьте хотя бы один препарат перед сохранением.");
+    return;
+  }
+  const record = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    patient: name,
+    drugs: drugs,
+    total: total
+  };
+  const history = loadHistory();
+  history.unshift(record);
+  saveHistory(history);
+  document.getElementById("patientName").value = "";
+  renderHistory();
+}
+
+function highlight(text, query) {
+  const safe = escapeHtml(text);
+  if (!query) return safe;
+  const q = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp("(" + q + ")", "ig");
+  return safe.replace(re, "<mark>$1</mark>");
+}
+
+function getFilteredHistory() {
+  const history = loadHistory();
+  const query = norm(document.getElementById("searchQuery").value);
+  const filter = document.getElementById("scoreFilter").value;
+  return history.filter(r => {
+    if (filter === "high" && r.total < 3) return false;
+    if (filter === "low" && r.total >= 3) return false;
+    if (!query) return true;
+    const haystack = [
+      norm(r.patient),
+      ...r.drugs.map(d => norm(d.name))
+    ].join(" | ");
+    return haystack.includes(query);
+  });
+}
+
+function renderHistory() {
+  const history = loadHistory();
+  const filtered = getFilteredHistory();
+  const query = document.getElementById("searchQuery").value.trim();
+  const el = document.getElementById("historyTable");
+  const counter = document.getElementById("searchCounter");
+  const hint = document.getElementById("searchHint");
+
+  if (history.length === 0) {
+    el.innerHTML = '<div class="empty">История пуста. Сохраните первый расчёт.</div>';
+    counter.textContent = "";
+    hint.textContent = "";
+    return;
+  }
+
+  counter.innerHTML = `Показано <b>${filtered.length}</b> из <b>${history.length}</b> записей`;
+  hint.textContent = query ? `Поиск: «${query}»` : "";
+
+  if (filtered.length === 0) {
+    el.innerHTML = '<div class="empty">Ничего не найдено. Попробуйте изменить запрос или сбросить фильтры.</div>';
+    return;
+  }
+
+  let html = `<table><thead><tr>
+    <th>Дата</th><th>Пациент</th><th>Препараты</th><th>Балл</th><th></th>
+  </tr></thead><tbody>`;
+
+  filtered.forEach(r => {
+    const date = new Date(r.date).toLocaleString("ru-RU", {
+      day: "2-digit", month: "2-digit", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    });
+    const drugsHtml = r.drugs.map(d =>
+      d.score === null
+        ? `<span style="color:#b45309">${highlight(d.name, query)} (?)</span>`
+        : `${highlight(d.name, query)} <b>${d.score}</b>`
+    ).join(", ");
+    const badge = r.total >= 3
+      ? `<span class="badge warn">${r.total} ⚠️</span>`
+      : `<span class="badge ok">${r.total}</span>`;
+    html += `<tr>
+      <td>${date}</td>
+      <td>${highlight(r.patient, query)}</td>
+      <td>${drugsHtml}</td>
+      <td>${badge}</td>
+      <td style="white-space:nowrap">
+        <button class="small-btn btn-load" onclick="loadRecord(${r.id})">Загрузить</button>
+        <button class="small-btn btn-del" onclick="deleteRecord(${r.id})">✕</button>
+      </td>
+    </tr>`;
+  });
+  html += "</tbody></table>";
+  el.innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function loadRecord(id) {
+  const history = loadHistory();
+  const r = history.find(x => x.id === id);
+  if (!r) return;
+  clearAll();
+  r.drugs.forEach((d, idx) => {
+    if (idx < ROWS) {
+      const input = document.getElementById("drug" + (idx + 1));
+      input.value = d.name;
+      updateScore(idx + 1);
+    }
+  });
+  document.getElementById("patientName").value = r.patient;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function deleteRecord(id) {
+  if (!confirm("Удалить эту запись из истории?")) return;
+  const history = loadHistory().filter(x => x.id !== id);
+  saveHistory(history);
+  renderHistory();
+}
+
+function clearHistory() {
+  if (!confirm("Удалить всю историю пациентов? Это действие нельзя отменить.")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  renderHistory();
+}
+
+function resetFilters() {
+  document.getElementById("searchQuery").value = "";
+  document.getElementById("scoreFilter").value = "all";
+  renderHistory();
+}
+
+function exportCSV() {
+  const history = loadHistory();
+  if (history.length === 0) {
+    alert("История пуста — нечего экспортировать.");
+    return;
+  }
+  const filtered = getFilteredHistory();
+  const rows = [["Дата","Пациент","Препараты","Суммарный балл","Оценка"]];
+  filtered.forEach(r => {
+    const date = new Date(r.date).toLocaleString("ru-RU");
+    const drugs = r.drugs.map(d =>
+      d.score === null ? `${d.name} (?)` : `${d.name} (${d.score})`
+    ).join("; ");
+    const verdict = r.total >= 3 ? "Высокая (≥3)" : "Низкая (<3)";
+    rows.push([date, r.patient, drugs, r.total, verdict]);
+  });
+  const csv = "\uFEFF" + rows.map(row =>
+    row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(";")
+  ).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ACB_история_" + new Date().toISOString().slice(0,10) + ".csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+recalcTotal();
+renderHistory();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(reg => console.log("Service Worker зарегистрирован:", reg.scope))
+      .catch(err => console.error("Ошибка регистрации Service Worker:", err));
+  });
+}
+</script>
+</body>
+</html>
